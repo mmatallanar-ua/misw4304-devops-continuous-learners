@@ -50,6 +50,10 @@ def test_ping_con_base_caida_503(app, client, monkeypatch):
         raise RuntimeError("db down")
 
     monkeypatch.setattr(db.session, "execute", boom)
+    reported = []
+    monkeypatch.setattr("app.ping.newrelic.agent.notice_error", lambda *a, **k: reported.append(True))
     resp = client.get("/ping")
     assert resp.status_code == 503
     assert resp.get_json()["database"] == "error"
+    # La caída se reporta a New Relic aunque la app la atrape y responda 503.
+    assert reported == [True]

@@ -228,9 +228,12 @@ def test_base_caida_503_y_no_deja_registro_a_medias(client, monkeypatch):
         raise OperationalError("INSERT", {}, Exception("database unavailable"))
 
     monkeypatch.setattr(db.session, "commit", database_down)
+    reported = []
+    monkeypatch.setattr("app.blacklists.newrelic.agent.notice_error", lambda *a, **k: reported.append(True))
 
     response = create(client, {"email": "cliente@example.com", "app_uuid": VALID_UUID})
 
     assert response.status_code == 503
     assert response.get_json() == {"message": "Base de datos no disponible"}
     assert count_entries() == 0
+    assert reported == [True]
