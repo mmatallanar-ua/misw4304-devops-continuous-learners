@@ -201,11 +201,14 @@ def test_base_caida_503_y_sesion_recuperada(client, monkeypatch):
     with monkeypatch.context() as patch:
         patch.setattr(db.session, "execute", database_down)
         patch.setattr(db.session, "rollback", record_rollback)
+        reported = []
+        patch.setattr("app.blacklists.newrelic.agent.notice_error", lambda *a, **k: reported.append(True))
         response = lookup(client)
 
     assert response.status_code == 503
     assert response.get_json() == {"message": "Base de datos no disponible"}
     assert rollbacks == [True]
+    assert reported == [True]
     assert lookup(client).get_json()["blacklisted"] is True
 
 
