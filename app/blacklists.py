@@ -1,3 +1,4 @@
+import newrelic.agent
 from flask import current_app, request
 from flask_restful import Resource
 from marshmallow import ValidationError, fields, validate
@@ -74,6 +75,8 @@ class BlacklistCreate(Resource):
             db.session.commit()
         except SQLAlchemyError:
             db.session.rollback()
+            # La excepción se atrapa para responder 503; sin esto New Relic no la vería como error.
+            newrelic.agent.notice_error()
             current_app.logger.exception("No se pudo agregar el email a la lista negra")
             return {"message": "Base de datos no disponible"}, 503
 
@@ -100,6 +103,7 @@ class BlacklistLookup(Resource):
             entry = db.session.execute(statement).scalar_one_or_none()
         except SQLAlchemyError:
             db.session.rollback()
+            newrelic.agent.notice_error()
             current_app.logger.exception("No se pudo consultar la lista negra")
             return {"message": "Base de datos no disponible"}, 503
 

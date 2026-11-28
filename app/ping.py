@@ -1,6 +1,8 @@
 import socket
 from pathlib import Path
 
+import newrelic.agent
+from flask import current_app
 from flask_restful import Resource
 from sqlalchemy import text
 
@@ -33,5 +35,8 @@ class Ping(Resource):
             db.session.execute(text("SELECT 1"))
         except Exception:
             db.session.rollback()
+            # Se reporta a New Relic y al log: la respuesta 503 por sí sola no cuenta como error.
+            newrelic.agent.notice_error()
+            current_app.logger.exception("Ping: la base de datos no responde")
             return {"message": "pong", "database": "error", **info}, 503
         return {"message": "pong", "database": "ok", **info}, 200
