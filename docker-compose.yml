@@ -1,5 +1,8 @@
-# PostgreSQL local para probar la app contra el mismo motor que usa RDS.
-#   docker compose up -d
+# Ambiente local: PostgreSQL (el mismo motor que RDS) y la API con el agente de New Relic.
+#   cp .env.example .env   # y completar STATIC_TOKEN y NEW_RELIC_LICENSE_KEY
+#   docker compose up -d --build
+#   curl http://localhost:8000/health
+# Solo la base (para correr la app con flask run): docker compose up -d db
 #   export DATABASE_URL=postgresql://postgres:postgres@localhost:5432/blacklist
 services:
   db:
@@ -17,6 +20,21 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  api:
+    build: .
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/blacklist
+      NEW_RELIC_APP_NAME: ${NEW_RELIC_APP_NAME:-blacklist-api-dev}
+    ports:
+      # En macOS el 5000 lo ocupa AirPlay; se publica en otro puerto del host.
+      - "${API_PORT:-8000}:5000"
+    depends_on:
+      db:
+        condition: service_healthy
 
 volumes:
   pgdata:

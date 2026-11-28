@@ -15,5 +15,12 @@ COPY application.py VERSION* ./
 
 EXPOSE 5000
 
+# El agente de New Relic se configura solo por variables de entorno (NEW_RELIC_LICENSE_KEY,
+# NEW_RELIC_APP_NAME, ...). Sin la llave el agente no reporta, pero la app arranca igual.
+ENV NEW_RELIC_LOG=stdout \
+    NEW_RELIC_DISTRIBUTED_TRACING_ENABLED=true \
+    NEW_RELIC_APPLICATION_LOGGING_FORWARDING_ENABLED=true
+
 # init-db crea las tablas si no existen (idempotente), como hacía .ebextensions en Beanstalk.
-CMD ["sh", "-c", "flask --app application init-db && exec gunicorn --bind 0.0.0.0:5000 application:application"]
+# newrelic-admin instrumenta gunicorn/Flask/psycopg sin cambios en el código de la app.
+CMD ["sh", "-c", "flask --app application init-db && exec newrelic-admin run-program gunicorn --bind 0.0.0.0:5000 application:application"]
