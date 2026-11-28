@@ -22,7 +22,8 @@
         }
       ],
       "environment": [
-        { "name": "PROXY_X_FOR", "value": "1" }
+        { "name": "PROXY_X_FOR", "value": "1" },
+        { "name": "NEW_RELIC_APP_NAME", "value": "blacklist-api-prod" }
       ],
       "secrets": [
         {
@@ -32,6 +33,10 @@
         {
           "name": "STATIC_TOKEN",
           "valueFrom": "arn:aws:ssm:us-east-1:396535942596:parameter/blacklist/STATIC_TOKEN"
+        },
+        {
+          "name": "NEW_RELIC_LICENSE_KEY",
+          "valueFrom": "arn:aws:ssm:us-east-1:396535942596:parameter/blacklist/NEW_RELIC_LICENSE_KEY"
         }
       ],
       "logConfiguration": {
